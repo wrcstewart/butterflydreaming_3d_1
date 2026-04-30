@@ -1,0 +1,926 @@
+<!-- ButterflyDreaming 3D Visual Module — visual_3d_module.html — BD Protocol v0.1 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ButterflyDreaming — 3D Visual Module</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #0a0a0f;
+      color: #e8e8e0;
+      font-family: Georgia, 'Times New Roman', serif;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      padding: 1rem;
+      min-height: 100vh;
+    }
+
+    #status {
+      font-size: 0.85rem;
+      font-style: italic;
+      color: #9e9e90;
+      letter-spacing: 0.04em;
+      min-height: 1.4rem;
+    }
+
+    .canvas-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      min-height: 400px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .control-panel {
+      display: grid;
+      gap: 0.75rem;
+      background: rgba(15, 15, 24, 0.85);
+      border: 1px solid rgba(74, 155, 142, 0.2);
+      padding: 1rem;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .control-row.double {
+      grid-template-columns: 1fr auto 1fr auto;
+      gap: 0.5rem 0.75rem;
+    }
+
+    .control-row label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #4a9b8e;
+    }
+
+    .control-row select,
+    .control-row input[type='range'] {
+      accent-color: #4a9b8e;
+    }
+
+    .control-row select {
+      width: auto;
+      min-width: 60px;
+      background: #0f0f18;
+      color: #e8e8e0;
+      border: 1px solid #2a2a3a;
+      padding: 0.35rem;
+      font-family: Georgia, 'Times New Roman', serif;
+      cursor: pointer;
+    }
+
+    .control-row input[type='range'] {
+      width: 100%;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .slider-value {
+      font-size: 0.7rem;
+      color: #9e9e90;
+      min-width: 35px;
+      text-align: right;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    button {
+      flex: 1;
+      background: #0f0f18;
+      border: 1px solid #4a9b8e;
+      color: #4a9b8e;
+      cursor: pointer;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      padding: 0.45rem 0.8rem;
+      text-transform: uppercase;
+    }
+
+    button:hover {
+      background: #1a2a28;
+    }
+
+    button:active {
+      background: #243f3b;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="status">Initializing…</div>
+
+  <div class="canvas-wrapper">
+    <!-- Three.js will render to this container -->
+  </div>
+
+  <div class="control-panel">
+    <div class="control-row double">
+      <label for="depth-select">Depth</label>
+      <select id="depth-select">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4" selected>4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+      <label for="symmetry-select">3D Symmetry</label>
+      <select id="symmetry-select">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="6">6</option>
+        <option value="8">8</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label for="step-slider">Step</label>
+      <div class="slider-container">
+        <input id="step-slider" type="range" min="0.5" max="10" step="0.1" value="3">
+        <span id="step-value" class="slider-value">3.0</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <label for="angle-slider">Angle</label>
+      <div class="slider-container">
+        <input id="angle-slider" type="range" min="5" max="90" step="1" value="25">
+        <span id="angle-value" class="slider-value">25</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <label for="angle-minutes-slider">Angle Fine</label>
+      <div class="slider-container">
+        <input id="angle-minutes-slider" type="range" min="0" max="59" step="1" value="0">
+        <span id="angle-minutes-value" class="slider-value">0</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <label for="tube-radius-slider">Tube Radius</label>
+      <div class="slider-container">
+        <input id="tube-radius-slider" type="range" min="0.02" max="0.5" step="0.01" value="0.08">
+        <span id="tube-radius-value" class="slider-value">0.08</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <label for="tube-segments-select">Tube Segments</label>
+      <select id="tube-segments-select">
+        <option value="3">3 (triangular)</option>
+        <option value="4" selected>4 (square)</option>
+        <option value="8">8 (round)</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label for="saturation-slider">Saturation</label>
+      <div class="slider-container">
+        <input id="saturation-slider" type="range" min="0" max="100" step="1" value="100">
+        <span id="saturation-value" class="slider-value">100</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <label for="lightness-slider">Lightness</label>
+      <div class="slider-container">
+        <input id="lightness-slider" type="range" min="0" max="100" step="1" value="65">
+        <span id="lightness-value" class="slider-value">65</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <label for="colour-speed-slider">Colour Speed</label>
+      <div class="slider-container">
+        <input id="colour-speed-slider" type="range" min="-2" max="4" step="0.5" value="2">
+        <span id="colour-speed-value" class="slider-value">4.0x</span>
+      </div>
+    </div>
+
+    <div class="button-row">
+      <button id="reset-camera-btn">Reset Camera</button>
+      <button id="send-back-btn">Send Back</button>
+    </div>
+  </div>
+
+  <!-- Three.js library from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>console.log('Three.js loaded:', typeof THREE);</script>
+
+  <!-- OrbitControls from Three.js examples -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>console.log('OrbitControls loaded:', typeof THREE?.OrbitControls);</script>
+
+  <!-- Lindenmayer for L-system rewriting -->
+  <script src="https://cdn.jsdelivr.net/npm/lindenmayer/dist/lindenmayer.browser.js"></script>
+  <script>console.log('LSystem loaded:', typeof LSystem);</script>
+
+  <script>
+    'use strict';
+    console.log('Main script block started');
+
+    // ── Element refs ──────────────────────────────────────────────────────────
+    const statusEl = document.getElementById('status');
+    const depthSelect = document.getElementById('depth-select');
+    const symmetrySelect = document.getElementById('symmetry-select');
+    const stepSlider = document.getElementById('step-slider');
+    const angleSlider = document.getElementById('angle-slider');
+    const angleMinutesSlider = document.getElementById('angle-minutes-slider');
+    const tubeRadiusSlider = document.getElementById('tube-radius-slider');
+    const tubeSegmentsSelect = document.getElementById('tube-segments-select');
+    const saturationSlider = document.getElementById('saturation-slider');
+    const lightnessSlider = document.getElementById('lightness-slider');
+    const colourSpeedSlider = document.getElementById('colour-speed-slider');
+    const resetCameraBtn = document.getElementById('reset-camera-btn');
+    const sendBackBtn = document.getElementById('send-back-btn');
+
+    const stepValue = document.getElementById('step-value');
+    const angleValue = document.getElementById('angle-value');
+    const angleMinutesValue = document.getElementById('angle-minutes-value');
+    const tubeRadiusValue = document.getElementById('tube-radius-value');
+    const saturationValue = document.getElementById('saturation-value');
+    const lightnessValue = document.getElementById('lightness-value');
+    const colourSpeedValue = document.getElementById('colour-speed-value');
+
+    const canvasWrapper = document.querySelector('.canvas-wrapper');
+
+    // ── Three.js scene setup ──────────────────────────────────────────────────
+    let scene, camera, renderer, controls, canvas;
+    let storedText = '';
+
+    function initThreeJS() {
+      console.log('initThreeJS: starting');
+      // Create canvas
+      canvas = document.createElement('canvas');
+      canvasWrapper.appendChild(canvas);
+      console.log('initThreeJS: canvas created and appended');
+
+      const width = canvasWrapper.clientWidth;
+      const height = canvasWrapper.clientHeight;
+      console.log('initThreeJS: wrapper dimensions:', width, 'x', height);
+
+      scene = new THREE.Scene();
+      console.log('initThreeJS: THREE.Scene created');
+      camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 10000);
+      console.log('initThreeJS: camera created');
+      renderer = new THREE.WebGLRenderer({ antialias: true, canvas });
+      console.log('initThreeJS: renderer created');
+      renderer.setSize(width, height);
+      renderer.setClearColor(0x0a0a0f);
+      console.log('initThreeJS: renderer configured');
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      directionalLight.position.set(1, 2, 1);
+      scene.add(ambientLight, directionalLight);
+
+      // Camera initial position — looking at origin from above and in front
+      camera.position.set(0, 30, 80);
+
+      // Orbit controls
+      console.log('initThreeJS: attempting to create OrbitControls');
+      console.log('initThreeJS: THREE.OrbitControls available?', typeof THREE.OrbitControls);
+      try {
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        console.log('initThreeJS: OrbitControls created successfully');
+      } catch (err) {
+        console.error('initThreeJS: OrbitControls creation failed:', err);
+        throw err;
+      }
+      controls.target.set(0, 20, 0);
+      controls.enableDamping = false;
+      console.log('initThreeJS: OrbitControls configured');
+
+      // Start animation loop with on-demand rendering
+      console.log('initThreeJS: starting animation loop');
+      function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      // Trigger render on control changes
+      controls.addEventListener('change', () => {
+        renderer.render(scene, camera);
+      });
+
+      // Handle window resize
+      window.addEventListener('resize', () => {
+        const newWidth = canvasWrapper.clientWidth;
+        const newHeight = canvasWrapper.clientHeight;
+        camera.aspect = newWidth / newHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(newWidth, newHeight);
+      });
+    }
+
+    // ── Module state ──────────────────────────────────────────────────────────
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+    }
+
+    function postToParent(message) {
+      window.parent.postMessage(message, '*');
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    function safeParseNumber(value, fallback) {
+      const n = parseFloat(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function safeParseInt(value, fallback) {
+      const n = parseInt(value, 10);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function formatDirectiveNumber(value) {
+      if (!Number.isFinite(value)) return String(value);
+      const normalized = Math.round(value * 100) / 100;
+      return normalized.toString();
+    }
+
+    // ── %%bd_ Parser ──────────────────────────────────────────────────────────
+    function parseBD(text) {
+      const directives = {};
+      const lines = text.split('\n');
+      let state = 'text';
+      let currentDirective = null;
+      let currentLines = [];
+
+      for (const line of lines) {
+        if (state === 'text') {
+          if (line.startsWith('%%bd_')) {
+            const spaceIdx = line.indexOf(' ');
+            if (spaceIdx === -1) continue;
+            const name = line.slice(5, spaceIdx);
+            const value = line.slice(spaceIdx + 1).trim();
+            if (value === '[') {
+              currentDirective = name;
+              currentLines = [];
+              state = 'bracket';
+            } else {
+              directives[name] = value;
+            }
+          }
+        } else if (state === 'bracket') {
+          if (line.trim() === '%%bd_]') {
+            directives[currentDirective] = currentLines.join('\n');
+            state = 'text';
+          } else {
+            currentLines.push(line);
+          }
+        }
+      }
+      return directives;
+    }
+
+    // ── Score Parser ──────────────────────────────────────────────────────────
+    function parseScore(scoreText) {
+      const result = { axiom: '', productions: {} };
+      for (const line of scoreText.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        if (trimmed.startsWith('axiom:')) {
+          result.axiom = trimmed.slice(6).trim();
+        } else {
+          const colonIdx = trimmed.indexOf(':');
+          if (colonIdx !== -1) {
+            const symbol = trimmed.slice(0, colonIdx).trim();
+            const replacement = trimmed.slice(colonIdx + 1).trim();
+            result.productions[symbol] = replacement;
+          }
+        }
+      }
+      return result;
+    }
+
+    // ── Rotation Operations for 3D Turtle ─────────────────────────────────────
+    function turnLeft(state, angleDeg) {
+      const angleRad = (angleDeg * Math.PI) / 180;
+      const m = new THREE.Matrix4().makeRotationAxis(state.up, angleRad);
+      state.heading.applyMatrix4(m);
+      state.left.applyMatrix4(m);
+    }
+
+    function turnRight(state, angleDeg) {
+      turnLeft(state, -angleDeg);
+    }
+
+    function pitchUp(state, angleDeg) {
+      const angleRad = (angleDeg * Math.PI) / 180;
+      const m = new THREE.Matrix4().makeRotationAxis(state.left, angleRad);
+      state.heading.applyMatrix4(m);
+      state.up.applyMatrix4(m);
+    }
+
+    function pitchDown(state, angleDeg) {
+      pitchUp(state, -angleDeg);
+    }
+
+    function rollLeft(state, angleDeg) {
+      const angleRad = (angleDeg * Math.PI) / 180;
+      const m = new THREE.Matrix4().makeRotationAxis(state.heading, angleRad);
+      state.left.applyMatrix4(m);
+      state.up.applyMatrix4(m);
+    }
+
+    function rollRight(state, angleDeg) {
+      rollLeft(state, -angleDeg);
+    }
+
+    function turn180(state) {
+      state.heading.multiplyScalar(-1);
+      state.left.multiplyScalar(-1);
+    }
+
+    // ── Hue Colouring ─────────────────────────────────────────────────────────
+    function getHueColour(cumulativeAngle, S, L, speed) {
+      const hue = ((cumulativeAngle % (360 * speed)) + (360 * speed)) % (360 * speed) / speed;
+      return `hsl(${hue}, ${S}%, ${L}%)`;
+    }
+
+    function hslToRgb(hslString) {
+      // Parse hsl(h, s%, l%) string to THREE.Color
+      const match = hslString.match(/hsl\((\d+(?:\.\d+)?),\s*(\d+)%,\s*(\d+)%\)/);
+      if (!match) return 0xffffff;
+      const h = parseFloat(match[1]) / 360;
+      const s = parseFloat(match[2]) / 100;
+      const l = parseFloat(match[3]) / 100;
+
+      let r, g, b;
+      if (s === 0) {
+        r = g = b = l;
+      } else {
+        const hue2rgb = (p, q, t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1/6) return p + (q - p) * 6 * t;
+          if (t < 1/2) return q;
+          if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+          return p;
+        };
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1/3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1/3);
+      }
+
+      return (Math.round(r * 255) << 16) + (Math.round(g * 255) << 8) + Math.round(b * 255);
+    }
+
+    // ── 3D Turtle Interpreter ────────────────────────────────────────────────
+    function interpret3DTurtle(lsystemResult, params) {
+      const segments = [];
+      const state = {
+        position: new THREE.Vector3(0, 0, 0),
+        heading: new THREE.Vector3(0, 1, 0),  // points up (Y)
+        left: new THREE.Vector3(-1, 0, 0),   // points left (X)
+        up: new THREE.Vector3(0, 0, 1),      // points forward (Z)
+        stack: [],
+        angle: 0
+      };
+
+      let currentPoints = [state.position.clone()];
+      let currentColour = getHueColour(state.angle, params.saturation, params.lightness, params.colourSpeed);
+      const colourThreshold = 5; // degrees of hue before starting a new segment
+
+      for (const symbol of lsystemResult) {
+        switch (symbol) {
+          case 'F': {
+            const newPos = state.position.clone().add(state.heading.clone().multiplyScalar(params.step));
+            const newColour = getHueColour(state.angle, params.saturation, params.lightness, params.colourSpeed);
+
+            // Check if colour changed significantly
+            const currentHue = ((state.angle % (360 * params.colourSpeed)) + (360 * params.colourSpeed)) % (360 * params.colourSpeed) / params.colourSpeed;
+            const nextHue = ((state.angle % (360 * params.colourSpeed)) + (360 * params.colourSpeed)) % (360 * params.colourSpeed) / params.colourSpeed;
+            const hueDiff = Math.abs(nextHue - currentHue);
+
+            if (hueDiff > colourThreshold && currentPoints.length > 1) {
+              // Close current segment and start new one
+              segments.push({ points: currentPoints, colour: currentColour });
+              currentPoints = [state.position.clone()];
+              currentColour = newColour;
+            }
+
+            currentPoints.push(newPos);
+            state.position = newPos;
+            break;
+          }
+
+          case 'f': {
+            const newPos = state.position.clone().add(state.heading.clone().multiplyScalar(params.step));
+            state.position = newPos;
+            currentPoints.push(newPos);
+            break;
+          }
+
+          case '+':
+            turnLeft(state, params.effectiveAngle);
+            state.angle += params.effectiveAngle;
+            break;
+
+          case '-':
+            turnRight(state, params.effectiveAngle);
+            state.angle -= params.effectiveAngle;
+            break;
+
+          case '^':
+            pitchUp(state, params.effectiveAngle);
+            state.angle += params.effectiveAngle;
+            break;
+
+          case '&':
+            pitchDown(state, params.effectiveAngle);
+            state.angle -= params.effectiveAngle;
+            break;
+
+          case '\\':
+            rollLeft(state, params.effectiveAngle);
+            state.angle += params.effectiveAngle;
+            break;
+
+          case '/':
+            rollRight(state, params.effectiveAngle);
+            state.angle -= params.effectiveAngle;
+            break;
+
+          case '[':
+            if (currentPoints.length > 1) {
+              segments.push({ points: currentPoints, colour: currentColour });
+            }
+            state.stack.push({
+              position: state.position.clone(),
+              heading: state.heading.clone(),
+              left: state.left.clone(),
+              up: state.up.clone(),
+              angle: state.angle
+            });
+            currentPoints = [state.position.clone()];
+            currentColour = getHueColour(state.angle, params.saturation, params.lightness, params.colourSpeed);
+            break;
+
+          case ']':
+            if (currentPoints.length > 1) {
+              segments.push({ points: currentPoints, colour: currentColour });
+            }
+            if (state.stack.length > 0) {
+              const saved = state.stack.pop();
+              state.position = saved.position;
+              state.heading = saved.heading;
+              state.left = saved.left;
+              state.up = saved.up;
+              state.angle = saved.angle;
+            }
+            currentPoints = [state.position.clone()];
+            currentColour = getHueColour(state.angle, params.saturation, params.lightness, params.colourSpeed);
+            break;
+
+          case '|':
+            turn180(state);
+            state.angle += 180;
+            break;
+
+          default:
+            // Silently ignore all other symbols
+            break;
+        }
+      }
+
+      // Close final segment
+      if (currentPoints.length > 1) {
+        segments.push({ points: currentPoints, colour: currentColour });
+      }
+
+      return segments;
+    }
+
+    // ── Clear scene geometry ──────────────────────────────────────────────────
+    function clearScene() {
+      const meshes = scene.children.filter(c => c.isMesh);
+      meshes.forEach(mesh => {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        scene.remove(mesh);
+      });
+    }
+
+    // ── Create tube geometry from segments ─────────────────────────────────────
+    function createTubeGeometry(segments, params) {
+      clearScene();
+
+      segments.forEach(seg => {
+        if (seg.points.length < 2) return;
+
+        try {
+          const curve = new THREE.CatmullRomCurve3(seg.points);
+          const geometry = new THREE.TubeGeometry(
+            curve,
+            Math.max(2, seg.points.length),
+            params.tubeRadius,
+            params.tubeSegments,
+            false
+          );
+
+          const colourHex = hslToRgb(seg.colour);
+          const material = new THREE.MeshLambertMaterial({ color: colourHex });
+          const mesh = new THREE.Mesh(geometry, material);
+          scene.add(mesh);
+        } catch (err) {
+          console.warn('Failed to create TubeGeometry for segment:', err);
+        }
+      });
+    }
+
+    // ── Apply 3D symmetry ─────────────────────────────────────────────────────
+    function apply3DSymmetry(symmetry3d) {
+      if (symmetry3d <= 1) return;
+
+      const sectorAngle = (2 * Math.PI) / symmetry3d;
+      const originalObjects = [...scene.children.filter(c => c.isMesh)];
+
+      for (let i = 1; i < symmetry3d; i++) {
+        originalObjects.forEach(obj => {
+          const clone = obj.clone();
+          clone.rotateY(sectorAngle * i);
+          scene.add(clone);
+        });
+      }
+    }
+
+    // ── Update UI value displays ──────────────────────────────────────────────
+    function updateValueDisplays() {
+      stepValue.textContent = stepSlider.value;
+      angleValue.textContent = angleSlider.value;
+      angleMinutesValue.textContent = angleMinutesSlider.value;
+      tubeRadiusValue.textContent = tubeRadiusSlider.value;
+      saturationValue.textContent = saturationSlider.value;
+      lightnessValue.textContent = lightnessSlider.value;
+      colourSpeedValue.textContent = `${(2 ** Number(colourSpeedSlider.value)).toFixed(1)}x`;
+    }
+
+    // ── Set control values from directives ─────────────────────────────────────
+    function setControlValues(directives) {
+      depthSelect.value = String(Math.min(Math.max(safeParseInt(directives.depth, 4), 1), 6));
+      symmetrySelect.value = String(safeParseInt(directives.symmetry_3d, 1));
+      stepSlider.value = String(Math.min(Math.max(safeParseNumber(directives.step, 3), 0.5), 10));
+      angleSlider.value = String(Math.min(Math.max(safeParseNumber(directives.angle, 25), 5), 90));
+      angleMinutesSlider.value = String(Math.min(Math.max(safeParseInt(directives.angle_minutes, 0), 0), 59));
+      tubeRadiusSlider.value = String(Math.min(Math.max(safeParseNumber(directives.tube_radius, 0.08), 0.02), 0.5));
+      tubeSegmentsSelect.value = String(safeParseInt(directives.tube_segments, 4));
+      saturationSlider.value = String(Math.min(Math.max(safeParseInt(directives.saturation, 100), 0), 100));
+      lightnessSlider.value = String(Math.min(Math.max(safeParseInt(directives.lightness, 65), 0), 100));
+
+      const colourSpeedValueParsed = Math.min(Math.max(safeParseNumber(directives.colour_speed, 4), 0.25), 16);
+      const colourSpeedExponent = Math.min(Math.max(Math.round(Math.log2(colourSpeedValueParsed)), -2), 4);
+      colourSpeedSlider.value = String(colourSpeedExponent);
+
+      updateValueDisplays();
+    }
+
+    // ── Set directive value in text ───────────────────────────────────────────
+    function setDirectiveValue(nodeText, name, value) {
+      const lines = nodeText.split('\n');
+      const directiveName = `%%bd_${name}`;
+      let replaced = false;
+      const updated = lines.map((line) => {
+        if (line.startsWith(`${directiveName} `)) {
+          replaced = true;
+          return `${directiveName} ${value}`;
+        }
+        return line;
+      });
+      if (!replaced) {
+        const insertAt = updated.findIndex((line) => line.trim() === '%%bd_score [');
+        const index = insertAt === -1 ? updated.length : insertAt;
+        updated.splice(index, 0, `${directiveName} ${value}`);
+      }
+      return updated.join('\n');
+    }
+
+    // ── Apply control directives ──────────────────────────────────────────────
+    function applyControlDirectives(nodeText) {
+      let text = nodeText;
+      const controlValues = {
+        depth: depthSelect.value,
+        symmetry_3d: symmetrySelect.value,
+        step: stepSlider.value,
+        angle: angleSlider.value,
+        angle_minutes: angleMinutesSlider.value,
+        tube_radius: tubeRadiusSlider.value,
+        tube_segments: tubeSegmentsSelect.value,
+        saturation: saturationSlider.value,
+        lightness: lightnessSlider.value,
+        colour_speed: formatDirectiveNumber(2 ** Number(colourSpeedSlider.value))
+      };
+      for (const [name, value] of Object.entries(controlValues)) {
+        text = setDirectiveValue(text, name, value);
+      }
+      return text;
+    }
+
+    // ── Handle control changes ────────────────────────────────────────────────
+    function handleControlChange() {
+      updateValueDisplays();
+      if (!storedText) return;
+      const updatedText = applyControlDirectives(storedText);
+      render(updatedText);
+    }
+
+    const controlInputs = [
+      depthSelect,
+      symmetrySelect,
+      stepSlider,
+      angleSlider,
+      angleMinutesSlider,
+      tubeRadiusSlider,
+      tubeSegmentsSelect,
+      saturationSlider,
+      lightnessSlider,
+      colourSpeedSlider
+    ];
+
+    controlInputs.forEach((input) => {
+      input.addEventListener('input', handleControlChange);
+    });
+
+    // ── Reset camera ──────────────────────────────────────────────────────────
+    resetCameraBtn.addEventListener('click', () => {
+      camera.position.set(0, 30, 80);
+      controls.target.set(0, 20, 0);
+      controls.update();
+    });
+
+    // ── Send Back button ──────────────────────────────────────────────────────
+    sendBackBtn.addEventListener('click', () => {
+      const updatedText = applyControlDirectives(storedText);
+      postToParent({ type: 'BD_UPDATE', payload: { text: updatedText } });
+    });
+
+    // ── Render function ───────────────────────────────────────────────────────
+    function render(nodeText) {
+      try {
+        setStatus('Rendering…');
+        storedText = nodeText;
+
+        if (typeof nodeText !== 'string') {
+          throw new Error('No valid text provided in BD_INIT payload');
+        }
+
+        // Parse directives
+        const directives = parseBD(nodeText);
+
+        // Extract and parse score block
+        const scoreRaw = directives.score;
+        if (!scoreRaw) {
+          throw new Error('No score found in node text');
+        }
+
+        const score = parseScore(scoreRaw);
+        if (!score.axiom) {
+          throw new Error('No axiom found in score');
+        }
+
+        // Apply defaults for rendering parameters
+        const params = {
+          depth: Math.min(Math.max(safeParseInt(directives.depth, 4), 1), 6),
+          step: Math.min(Math.max(safeParseNumber(directives.step, 3), 0.5), 10),
+          angle: Math.min(Math.max(safeParseNumber(directives.angle, 25), 5), 90),
+          tubeRadius: Math.min(Math.max(safeParseNumber(directives.tube_radius, 0.08), 0.02), 0.5),
+          tubeSegments: Math.min(Math.max(safeParseInt(directives.tube_segments, 4), 3), 8),
+          symmetry3d: Math.min(Math.max(safeParseInt(directives.symmetry_3d, 1), 1), 16),
+          background: directives.background || '#0a0a0f',
+          saturation: Math.min(Math.max(safeParseInt(directives.saturation, 100), 0), 100),
+          lightness: Math.min(Math.max(safeParseInt(directives.lightness, 65), 0), 100),
+          colourSpeed: Math.min(Math.max(safeParseNumber(directives.colour_speed, 4), 0.25), 16)
+        };
+
+        // Calculate effective angle including fine adjustment
+        const angleMinutes = safeParseInt(directives.angle_minutes, 0);
+        params.effectiveAngle = params.angle + (angleMinutes / 60);
+
+        // Set background colour
+        const bgNum = parseInt(params.background.slice(1), 16);
+        scene.background = new THREE.Color(bgNum);
+
+        // Update control sliders
+        setControlValues(directives);
+
+        // Run L-system rewriting
+        const lsystem = new LSystem({
+          axiom: score.axiom,
+          productions: score.productions
+        });
+        lsystem.iterate(params.depth);
+        const lsystemResult = lsystem.getString();
+
+        if (!lsystemResult) {
+          throw new Error('L-system produced no output');
+        }
+
+        // Interpret 3D turtle
+        const segments = interpret3DTurtle(lsystemResult, params);
+
+        // Create tube geometry
+        createTubeGeometry(segments, {
+          tubeRadius: params.tubeRadius,
+          tubeSegments: params.tubeSegments
+        });
+
+        // Apply symmetry
+        apply3DSymmetry(params.symmetry3d);
+
+        // Reset camera to default view
+        camera.position.set(0, 30, 80);
+        controls.target.set(0, 20, 0);
+        controls.update();
+
+        setStatus('Ready');
+
+      } catch (err) {
+        setStatus(`Error: ${err.message}`);
+        postToParent({ type: 'BD_ERROR', payload: { message: err.message } });
+        console.error('render error:', err);
+      }
+    }
+
+    // ── Message Handlers ──────────────────────────────────────────────────────
+    window.addEventListener('message', (event) => {
+      try {
+        const { type, payload } = event.data;
+        switch (type) {
+          case 'BD_INIT': {
+            const rawText = payload && payload.text;
+            const nodeText = typeof rawText === 'string' ? rawText : rawText == null ? '' : String(rawText);
+            render(nodeText);
+            break;
+          }
+
+          case 'BD_STOP':
+            clearScene();
+            setStatus('Stopped');
+            break;
+
+          default:
+            // Ignore unrecognised types
+            break;
+        }
+      } catch (err) {
+        console.error('visual_3d_module: error handling postMessage', err);
+      }
+    });
+
+    // ── Initialization ────────────────────────────────────────────────────────
+    window.addEventListener('load', () => {
+      console.log('window.load event fired');
+      try {
+        console.log('window.load: calling initThreeJS');
+        initThreeJS();
+        console.log('window.load: initThreeJS completed successfully');
+        postToParent({ type: 'BD_READY' });
+        console.log('window.load: BD_READY posted');
+        setStatus('Ready');
+        console.log('window.load: status updated to Ready');
+      } catch (err) {
+        console.error('window.load: initialization failed:', err);
+        setStatus(`Error: ${err.message}`);
+      }
+    });
+    console.log('Main script execution completed, waiting for window.load...');
+  </script>
+
+</body>
+</html>

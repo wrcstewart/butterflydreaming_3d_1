@@ -1,0 +1,296 @@
+<!-- ButterflyDreaming 3D Visual Module — index.html — BD Protocol v0.1 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUTTERFLY DREAMING - SIMPLE EXAMPLE OF TEXT TO MEDIA (3D L-SYSTEM)</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #0a0a0f;
+      color: #e8e8e0;
+      font-family: Georgia, 'Times New Roman', serif;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: normal;
+      color: #4a9b8e;
+      letter-spacing: 0.08em;
+      margin-bottom: 1.8rem;
+      text-transform: uppercase;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    label {
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #4a9b8e;
+    }
+
+    textarea {
+      background: #0f0f18;
+      color: #e8e8e0;
+      border: 1px solid #2a2a3a;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      padding: 0.75rem;
+      resize: vertical;
+      width: 100%;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: #4a9b8e;
+    }
+
+    #ls-input {
+      height: 450px;
+    }
+
+    button {
+      background: #0f0f18;
+      border: 1px solid #4a9b8e;
+      color: #4a9b8e;
+      cursor: pointer;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      padding: 0.5rem 1.2rem;
+      text-transform: uppercase;
+      width: 100%;
+    }
+
+    button:hover {
+      background: #1a2a28;
+    }
+
+    button:active {
+      background: #243f3b;
+    }
+
+    .status {
+      border: 1px solid #2a2a3a;
+      color: #9e9e90;
+      font-size: 0.8rem;
+      font-style: italic;
+      min-height: 2.2rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .panel-label {
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #4a9b8e;
+    }
+
+    #module-container {
+      border: 1px solid #2a2a3a;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    #module-container iframe {
+      border: none;
+      display: block;
+      height: 100%;
+      width: 100%;
+    }
+
+    .intro {
+      margin-bottom: 1.8rem;
+      opacity: 0.6;
+    }
+
+    .intro-title {
+      color: #4a9b8e;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.6rem;
+      text-transform: uppercase;
+    }
+
+    .intro p {
+      font-size: 0.78rem;
+      line-height: 1.6;
+      margin-bottom: 0.5rem;
+    }
+
+    .intro-rule {
+      border: none;
+      border-top: 1px solid #2a2a3a;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>BUTTERFLY DREAMING - SIMPLE EXAMPLE OF TEXT TO MEDIA (3D L-SYSTEM)</h1>
+
+  <section class="intro">
+    <p class="intro-title">Simple Example of Text to Media — ButterflyDreaming Platform</p>
+    <p>This page demonstrates how a text node from the ButterflyDreaming graph can drive a three-dimensional visual media module. The L-system rules and %%bd_ directives shown below would be found in a graph node, discovered and edited collaboratively by two anonymous users during a dyadic encounter.</p>
+    <p>The same L-system grammar that drives this 3D module can simultaneously drive the 2D kolam module — the flat projection and the volumetric form as two expressions of the same symbolic content.</p>
+    <p>L-systems were originally developed by biologist Aristid Lindenmayer to model plant growth. In three dimensions they produce branching structures, spatial mandalas, and forms that echo the self-similar geometry found throughout nature.</p>
+    <hr class="intro-rule">
+  </section>
+
+  <div class="layout">
+
+    <!-- Left column: controls -->
+    <div class="panel">
+      <label for="ls-input">Extended L-System Notation</label>
+      <textarea id="ls-input" spellcheck="false">%%bd_module visual_3d_module.html
+%%bd_depth 4
+%%bd_step 3
+%%bd_angle 25
+%%bd_angle_minutes 0
+%%bd_background #0a0a0f
+%%bd_tube_radius 0.08
+%%bd_tube_segments 4
+%%bd_symmetry_3d 1
+%%bd_saturation 100
+%%bd_lightness 65
+%%bd_colour_speed 4
+%%bd_score [
+axiom: X
+X: F+[[X]-X]-F[-FX]+X
+F: FF
+%%bd_]</textarea>
+
+      <button id="send-btn">Send to Player</button>
+
+      <label>Status</label>
+      <div class="status" id="status-display">Press Send to Player to load the module.</div>
+    </div>
+
+    <!-- Right column: player container — iframe injected on first use -->
+    <div class="panel">
+      <div class="panel-label">Player</div>
+      <div id="module-container"></div>
+    </div>
+
+  </div>
+
+  <script>
+    'use strict';
+
+    // ── Element refs ──────────────────────────────────────────────────────────
+    const textarea      = document.getElementById('ls-input');
+    const sendBtn       = document.getElementById('send-btn');
+    const statusDisplay = document.getElementById('status-display');
+    const container     = document.getElementById('module-container');
+
+    // ── Module iframe state (lazy loading) ────────────────────────────────────
+    let moduleFrame  = null;  // iframe element, null until first use
+    let moduleReady  = false; // true once BD_READY has been received
+    let pendingText  = null;  // BD_INIT text queued while module is loading
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    const setStatus = (text) => { statusDisplay.textContent = text; };
+
+    // Post a message to the 3D module iframe.
+    // Origin is '*' during development.
+    // TODO: tighten to 'https://butterflydreaming.info' in production.
+    const postToModule = (message) => {
+      moduleFrame.contentWindow.postMessage(message, '*');
+    };
+
+    // ── Initialize module on page load ───────────────────────────────────────
+    function initializeModule() {
+      if (!moduleFrame) {
+        pendingText = textarea.value;
+        moduleFrame = document.createElement('iframe');
+        moduleFrame.src   = 'visual_3d_module.html';
+        moduleFrame.title = 'ButterflyDreaming 3D Visual Module';
+        container.appendChild(moduleFrame);
+        setStatus('Loading module…');
+      }
+    }
+
+    // Create iframe on page load and wait for BD_READY before sending initial score
+    window.addEventListener('load', () => {
+      initializeModule();
+    });
+
+    // ── Send to Player ────────────────────────────────────────────────────────
+    sendBtn.addEventListener('click', () => {
+      const text = textarea.value;
+
+      if (!moduleFrame) {
+        // First click (if page load hasn't created it): create the iframe
+        pendingText = text;
+        moduleFrame = document.createElement('iframe');
+        moduleFrame.src   = 'visual_3d_module.html';
+        moduleFrame.title = 'ButterflyDreaming 3D Visual Module';
+        container.appendChild(moduleFrame);
+        setStatus('Loading module…');
+      } else if (moduleReady) {
+        postToModule({ type: 'BD_INIT', payload: { text } });
+      } else {
+        pendingText = text;
+      }
+    });
+
+    // ── Listen for messages from the module ───────────────────────────────────
+    window.addEventListener('message', (event) => {
+      // Origin is '*' during development.
+      // TODO: tighten to 'https://butterflydreaming.info' in production.
+      try {
+        const { type, payload } = event.data;
+
+        switch (type) {
+          case 'BD_READY':
+            moduleReady = true;
+            setStatus('Module ready');
+            // Dispatch any init that was queued while the module was loading
+            if (pendingText !== null) {
+              postToModule({ type: 'BD_INIT', payload: { text: pendingText } });
+              pendingText = null;
+            }
+            break;
+
+          case 'BD_UPDATE':
+            textarea.value = payload.text;
+            setStatus('Received update from module');
+            break;
+
+          case 'BD_ERROR':
+            setStatus(`Error: ${payload.message}`);
+            break;
+
+          default:
+            // Ignore unrecognised types — other postMessage traffic may arrive
+            break;
+        }
+      } catch (err) {
+        console.error('index: error handling postMessage', err);
+      }
+    });
+  </script>
+
+</body>
+</html>
