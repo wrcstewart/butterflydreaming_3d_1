@@ -559,3 +559,44 @@ A brief comment at the top of each file:
 ---
 
 *ButterflyDreaming — a reflective ecosystem — 3D Visual Module Spec v0.1*
+
+**3D PLAYER — AMENDMENT 1**
+
+**1.1 — index.html — responsive layout and container height fix**
+
+Make the following three CSS changes to index.html:
+
+First, add a media query immediately after the existing `.layout` rule so the two-column layout stacks to a single column on narrow viewports:
+
+```css
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+Second, find the `#module-container` CSS rule and replace it entirely with:
+
+```css
+#module-container {
+  border: 1px solid #2a2a3a;
+  width: 100%;
+  min-height: 700px;
+  height: auto;
+}
+```
+
+Third, find the `#module-container iframe` CSS rule and replace it entirely with:
+
+```css
+#module-container iframe {
+  border: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 700px;
+}
+```
+
+These changes remove the rigid `aspect-ratio: 1 / 1` constraint that was clipping the slider panel and add responsive stacking for narrow viewports. No other changes to index.html.
